@@ -56,7 +56,7 @@ export function bootCommon() {
   const settings = loadSettings();
   const index = loadIndex();
   if (settings.marker.enabled) markList(index, settings);
-  if (pageKind() === "video") setupPlayer(settings);
+  if (pageKind() === "video") setupPlayer();
   installNavEntry();
   installListActions();
 }

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "../config";
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type RateTier, type Settings } from "../config";
 import { download, syncWatched, timestamp } from "../features/exporter";
 import { markList } from "../features/marker";
 import { pageKind } from "../site";
@@ -40,6 +40,25 @@ export function Panel({ open, onClose }: PanelProps) {
     setSettings(next);
     saveSettings(next);
   }, []);
+
+  const updateTier = useCallback(
+    (index: number, patch: Partial<RateTier>) => {
+      // 只改喂进来的字段; 第一档的起始时长固定为 0
+      const tiers = settings.player.tiers.map((tier, i) => (i === index ? { ...tier, ...patch } : tier));
+      const [base, ...steps] = tiers;
+      updateSettings({ ...settings, player: { ...settings.player, tiers: [{ ...base, after: 0 }, ...steps] } });
+    },
+    [settings, updateSettings],
+  );
+
+  const resetTiers = useCallback(
+    () =>
+      updateSettings({
+        ...settings,
+        player: { ...settings.player, tiers: structuredClone(DEFAULT_SETTINGS.player.tiers) },
+      }),
+    [settings, updateSettings],
+  );
 
   const runSync = useCallback(async () => {
     if (busy) return;
@@ -125,10 +144,52 @@ export function Panel({ open, onClose }: PanelProps) {
         />
         &nbsp;按预告片时长自动设置倍速
       </label>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={settings.player.enlarge}
+          onChange={(e) => updateSettings({ ...settings, player: { ...settings.player, enlarge: e.target.checked } })}
+        />
+        &nbsp;放大预告片播放器 (下次打开预告片生效)
+      </label>
+      <div className="jdk-tiers">
+        {settings.player.tiers.map((tier, index) => (
+          <div className="jdk-tier" key={index}>
+            {index === 0 ? (
+              <span className="jdk-tier-label">时长 &lt; {settings.player.tiers[1]?.after ?? 0} 秒</span>
+            ) : (
+              <>
+                <span className="jdk-tier-label">超过</span>
+                <input
+                  className="input is-small"
+                  type="number"
+                  min="0"
+                  step="10"
+                  value={tier.after}
+                  onChange={(e) => updateTier(index, { after: Number(e.target.value) })}
+                />
+                <span className="jdk-tier-label">秒</span>
+              </>
+            )}
+            <span className="jdk-tier-label">用</span>
+            <input
+              className="input is-small"
+              type="number"
+              min="0.25"
+              max="16"
+              step="0.25"
+              value={tier.rate}
+              onChange={(e) => updateTier(index, { rate: Number(e.target.value) })}
+            />
+            <span className="jdk-tier-label">×</span>
+          </div>
+        ))}
+        <button className="button is-small is-light" onClick={resetTiers}>
+          恢复默认倍速
+        </button>
+      </div>
       <p className="jdk-hint">
-        时长 &lt; {DEFAULT_SETTINGS.player.mediumAfter} 秒保持 1×;{DEFAULT_SETTINGS.player.mediumAfter}–
-        {DEFAULT_SETTINGS.player.longAfter} 秒为 {DEFAULT_SETTINGS.player.mediumRate}×;超过{" "}
-        {DEFAULT_SETTINGS.player.longAfter} 秒为 {DEFAULT_SETTINGS.player.longRate}×。只设置一次, 之后你可以自行改倍速。
+        三个阈值都在同一个输入框里改: 第一个输入框是第二档的起始秒数, 以此类推。只设置一次, 之后你可以自行改倍速。
       </p>
       <label className="checkbox">
         <input

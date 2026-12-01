@@ -1,16 +1,23 @@
 import { GM_getValue, GM_setValue } from "vite-plugin-monkey/dist/client";
 
+/** 一档倍速: 预告片时长达到 after 秒时使用 rate */
+export interface RateTier {
+  /** 本档起始时长 (秒) */
+  after: number;
+  /** 本档倍速 */
+  rate: number;
+}
+
 export interface Settings {
   player: {
     /** 打开预告片时自动解除静音 */
     unmute: boolean;
     /** 根据预告片时长自动设置一次倍速 */
     autoSpeed: boolean;
-    /** 时长阈值 (秒) 与对应倍速 */
-    mediumAfter: number;
-    mediumRate: number;
-    longAfter: number;
-    longRate: number;
+    /** 三档倍速, 按起始时长升序; 第一档固定从 0 秒起 */
+    tiers: RateTier[];
+    /** 放大预告片播放器 */
+    enlarge: boolean;
   };
   marker: {
     /** 列表页标记看过的影片 */
@@ -25,7 +32,16 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  player: { unmute: true, autoSpeed: true, mediumAfter: 90, mediumRate: 1.5, longAfter: 180, longRate: 2 },
+  player: {
+    unmute: true,
+    autoSpeed: true,
+    tiers: [
+      { after: 0, rate: 1 },
+      { after: 90, rate: 1.5 },
+      { after: 180, rate: 2 },
+    ],
+    enlarge: true,
+  },
   marker: { enabled: true, markMaybe: true },
   exporter: { interval: 400 },
 };
